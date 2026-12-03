@@ -814,7 +814,7 @@ export default function Home() {
 
         {/* Footer */}
         <footer className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          <p>© {new Date().getFullYear()} Valenscope. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Davis Stanko</p>
         </footer>
       </div>
     </ThemeProvider>
