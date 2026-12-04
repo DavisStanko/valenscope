@@ -1,3 +1,6 @@
+// Valenscope: model your net worth over time. Tracks assets, debts, income, and expenses.
+// Copyright (C) 2026 Davis Stanko (https://davisstanko.com)
+// License: GPL-3.0-only (see LICENSE.md).
 // @ts-nocheck
 import { cert, getApp, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
