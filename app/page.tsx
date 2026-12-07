@@ -1,3 +1,6 @@
+// Valenscope: model your net worth over time. Tracks assets, debts, income, and expenses.
+// Copyright (C) 2026 Davis Stanko (https://davisstanko.com)
+// License: GPL-3.0-only (see LICENSE.md).
 // @ts-nocheck
 "use client";
 
@@ -803,7 +806,7 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="mt-8 text-center text-sm text-gray-500">
-        <p>© {new Date().getFullYear()} Valenscope. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} Davis Stanko</p>
       </footer>
     </div>
   );
