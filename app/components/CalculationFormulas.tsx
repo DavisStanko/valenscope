@@ -4,17 +4,17 @@ export default function CalculationFormulas() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md mb-8 transition-colors duration-200">
+    <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-xs mb-8">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between text-left"
       >
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+        <h2 className="text-xl font-bold text-blue-800">
           📐 Calculation Formulas
         </h2>
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          className={`w-5 h-5 text-gray-500 dark:text-gray-400 transform transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-5 h-5 text-gray-500 transform transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -28,27 +28,27 @@ export default function CalculationFormulas() {
         </svg>
       </button>
       <div className={`mt-6 ${isOpen ? 'block' : 'hidden'}`}>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-sm text-gray-600 dark:text-gray-400">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-sm text-gray-600">
           {/* Basic Calculations */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-gray-700 dark:text-gray-300 text-xs uppercase tracking-wide">
+            <h4 className="font-semibold text-gray-700 text-xs uppercase tracking-wide">
               Core Metrics
             </h4>
-            <div className="space-y-2 pl-3 border-l-2 border-gray-200 dark:border-gray-700">
+            <div className="space-y-2 pl-3 border-l-2 border-gray-200">
               <div>
-                <span className="font-medium text-gray-700 dark:text-gray-300">
+                <span className="font-medium text-gray-700">
                   Net Monthly Flow
                 </span>
                 <p className="text-xs mt-0.5">= Total Income − Total Expenses</p>
               </div>
               <div>
-                <span className="font-medium text-gray-700 dark:text-gray-300">
+                <span className="font-medium text-gray-700">
                   Net Worth
                 </span>
                 <p className="text-xs mt-0.5">= Total Assets − Total Debts</p>
               </div>
               <div>
-                <span className="font-medium text-gray-700 dark:text-gray-300">
+                <span className="font-medium text-gray-700">
                   Monthly Asset Growth
                 </span>
                 <p className="text-xs mt-0.5">
@@ -56,7 +56,7 @@ export default function CalculationFormulas() {
                 </p>
               </div>
               <div>
-                <span className="font-medium text-gray-700 dark:text-gray-300">
+                <span className="font-medium text-gray-700">
                   Monthly Debt Interest
                 </span>
                 <p className="text-xs mt-0.5">
@@ -67,10 +67,10 @@ export default function CalculationFormulas() {
           </div>
           {/* Projection Logic */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-gray-700 dark:text-gray-300 text-xs uppercase tracking-wide">
+            <h4 className="font-semibold text-gray-700 text-xs uppercase tracking-wide">
               Monthly Projection Steps
             </h4>
-            <div className="space-y-2 pl-3 border-l-2 border-gray-200 dark:border-gray-700">
+            <div className="space-y-2 pl-3 border-l-2 border-gray-200">
               <ol className="list-decimal list-inside text-xs space-y-1">
                 <li>Apply ROI growth to all assets</li>
                 <li>Apply APR interest to all debts</li>
@@ -83,17 +83,17 @@ export default function CalculationFormulas() {
           </div>
           {/* Retirement */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-gray-700 dark:text-gray-300 text-xs uppercase tracking-wide">
+            <h4 className="font-semibold text-gray-700 text-xs uppercase tracking-wide">
               Retirement Simulation
             </h4>
-            <div className="space-y-2 pl-3 border-l-2 border-gray-200 dark:border-gray-700">
+            <div className="space-y-2 pl-3 border-l-2 border-gray-200">
               <div>
-                <span className="font-medium text-gray-700 dark:text-gray-300">
+                <span className="font-medium text-gray-700">
                   Pre-Retirement
                 </span>
                 <p className="text-xs mt-0.5">
                   Monthly Flow = Income − Expenses<br />
-                  <span className="text-gray-400 dark:text-gray-500">
+                  <span className="text-gray-500">
                     If there is a surplus, it is allocated to debts/assets by
                     priority i.e., pay off debts in order of highest APR first,
                     then invest. If there is a deficit, assets are liquidated to
@@ -102,12 +102,12 @@ export default function CalculationFormulas() {
                 </p>
               </div>
               <div>
-                <span className="font-medium text-gray-700 dark:text-gray-300">
+                <span className="font-medium text-gray-700">
                   Post-Retirement
                 </span>
                 <p className="text-xs mt-0.5">
                   Monthly Flow = Retirement Income − Expenses<br />
-                  <span className="text-gray-400 dark:text-gray-500">
+                  <span className="text-gray-500">
                     Income sources marked "Continues through retirement" and
                     "Starts at retirement" are included. If there is a surplus,
                     it is allocated to debts/assets by priority i.e., pay off
@@ -121,8 +121,8 @@ export default function CalculationFormulas() {
           </div>
         </div>
         {/* Limitations Disclaimer */}
-        <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
-          <p className="font-medium text-gray-600 dark:text-gray-300 mb-2">
+        <div className="mt-6 pt-4 border-t border-gray-200 text-xs text-gray-500">
+          <p className="font-medium text-gray-600 mb-2">
             ⚠️ Limitations & Assumptions
           </p>
           <ul className="list-disc list-inside space-y-1 ml-1">
