@@ -48,7 +48,7 @@ export function renderSurplusAllocations(currentData) {
 
   if (allocations.length === 0) {
     container.innerHTML = `
-      <div class="text-center py-4 text-sm text-gray-500 dark:text-gray-400 italic">
+      <div class="text-center py-4 text-sm text-gray-500 italic">
         Add debts or assets to see automatic surplus allocation.
       </div>
     `;
@@ -57,19 +57,16 @@ export function renderSurplusAllocations(currentData) {
       const isAsset = allocation.targetType === "asset";
       const row = document.createElement("div");
 
-      const borderColor = isAsset
-        ? "border-blue-200 dark:border-blue-700"
-        : "border-red-200 dark:border-red-700";
-
-      row.className = `flex items-center gap-3 p-2 bg-white dark:bg-gray-700 rounded-lg border ${borderColor}`;
+      row.className =
+        "flex items-center gap-3 p-2 bg-white rounded-lg border border-gray-200";
 
       const priorityBadge = document.createElement("div");
       if (isAsset) {
         priorityBadge.className =
-          "flex-shrink-0 w-6 h-6 flex items-center justify-center bg-blue-100 dark:bg-blue-800 text-blue-700 dark:text-blue-300 rounded-full text-xs font-bold";
+          "flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-100 text-green-700 rounded-full text-xs font-bold";
       } else {
         priorityBadge.className =
-          "flex-shrink-0 w-6 h-6 flex items-center justify-center bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-full text-xs font-bold";
+          "flex-shrink-0 w-6 h-6 flex items-center justify-center bg-red-100 text-red-700 rounded-full text-xs font-bold";
       }
       priorityBadge.textContent = index + 1;
       row.appendChild(priorityBadge);
@@ -79,12 +76,12 @@ export function renderSurplusAllocations(currentData) {
 
       const nameSpan = document.createElement("span");
       nameSpan.className =
-        "text-sm font-medium text-gray-800 dark:text-gray-200 truncate block";
+        "text-sm font-medium text-gray-800 truncate block";
       nameSpan.textContent = allocation.name;
       details.appendChild(nameSpan);
 
       const infoSpan = document.createElement("span");
-      infoSpan.className = "text-xs text-gray-500 dark:text-gray-400";
+      infoSpan.className = "text-xs text-gray-500";
       infoSpan.textContent = `${formatCurrency(
         allocation.value
       )} @ ${formatPercent(allocation.rate)} ${isAsset ? "ROI" : "APR"}`;
@@ -93,14 +90,14 @@ export function renderSurplusAllocations(currentData) {
       row.appendChild(details);
 
       const typeIndicator = document.createElement("span");
-      typeIndicator.className = "flex-shrink-0 text-xs px-2 py-0.5 rounded";
+      typeIndicator.className = "flex-shrink-0 text-xs px-2 py-0.5 rounded font-medium";
       if (isAsset) {
         typeIndicator.className +=
-          " bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400";
+          " bg-green-100 text-green-700";
         typeIndicator.textContent = "Invest";
       } else {
         typeIndicator.className +=
-          " bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-400";
+          " bg-red-100 text-red-700";
         typeIndicator.textContent = "Pay off";
       }
       row.appendChild(typeIndicator);
@@ -137,7 +134,7 @@ export function renderDeficitAllocations(currentData) {
 
   if (allocations.length === 0) {
     container.innerHTML = `
-      <div class="text-center py-4 text-sm text-gray-500 dark:text-gray-400 italic">
+      <div class="text-center py-4 text-sm text-gray-500 italic">
         Add assets to see deficit liquidation order.
       </div>
     `;
@@ -145,11 +142,12 @@ export function renderDeficitAllocations(currentData) {
     allocations.forEach((allocation, index) => {
       const row = document.createElement("div");
 
-      row.className = `flex items-center gap-3 p-2 bg-white dark:bg-gray-700 rounded-lg border border-amber-200 dark:border-amber-700`;
+      row.className =
+        "flex items-center gap-3 p-2 bg-white rounded-lg border border-gray-200";
 
       const priorityBadge = document.createElement("div");
       priorityBadge.className =
-        "flex-shrink-0 w-6 h-6 flex items-center justify-center bg-amber-100 dark:bg-amber-800 text-amber-700 dark:text-amber-300 rounded-full text-xs font-bold";
+        "flex-shrink-0 w-6 h-6 flex items-center justify-center bg-gray-100 text-gray-700 rounded-full text-xs font-bold";
       priorityBadge.textContent = index + 1;
       row.appendChild(priorityBadge);
 
@@ -158,12 +156,12 @@ export function renderDeficitAllocations(currentData) {
 
       const nameSpan = document.createElement("span");
       nameSpan.className =
-        "text-sm font-medium text-gray-800 dark:text-gray-200 truncate block";
+        "text-sm font-medium text-gray-800 truncate block";
       nameSpan.textContent = allocation.name;
       details.appendChild(nameSpan);
 
       const infoSpan = document.createElement("span");
-      infoSpan.className = "text-xs text-gray-500 dark:text-gray-400";
+      infoSpan.className = "text-xs text-gray-500";
       infoSpan.textContent = `${formatCurrency(
         allocation.value
       )} @ ${formatPercent(allocation.rate)} ROI`;
@@ -173,7 +171,7 @@ export function renderDeficitAllocations(currentData) {
 
       const typeIndicator = document.createElement("span");
       typeIndicator.className =
-        "flex-shrink-0 text-xs px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-400";
+        "flex-shrink-0 text-xs px-2 py-0.5 rounded font-medium bg-gray-100 text-gray-700";
       typeIndicator.textContent = "Liquidate";
       row.appendChild(typeIndicator);
 

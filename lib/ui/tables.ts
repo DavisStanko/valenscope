@@ -27,7 +27,7 @@ function handleDragStart(e, section, id) {
 
   dragState.placeholder = document.createElement("tr");
   dragState.placeholder.className =
-    "bg-blue-100 dark:bg-blue-900/30 border-2 border-dashed border-blue-400 dark:border-blue-600";
+    "bg-blue-50 border-2 border-dashed border-blue-400";
   const cellCount = dragState.draggedRow.children.length;
   const td = document.createElement("td");
   td.colSpan = cellCount;
@@ -158,7 +158,7 @@ export function createRow(item, section, callbacks = {}) {
 
   const tr = document.createElement("tr");
   tr.className =
-    "border-b dark:border-gray-700 hover:bg-gray-50/50 dark:hover:bg-gray-700/50";
+    "border-b border-gray-100 hover:bg-gray-50/70";
   tr.dataset.id = item.id;
   tr.draggable = true;
 
@@ -177,7 +177,7 @@ export function createRow(item, section, callbacks = {}) {
 
   const tdDrag = document.createElement("td");
   tdDrag.className =
-    "py-2 px-2 text-gray-400 dark:text-gray-500 cursor-grab active:cursor-grabbing";
+    "py-2 px-2 text-gray-400 cursor-grab active:cursor-grabbing";
   tdDrag.innerHTML = `
     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
       <path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"/>
@@ -187,7 +187,7 @@ export function createRow(item, section, callbacks = {}) {
 
   const tdName = document.createElement("td");
   tdName.className =
-    "py-2 px-4 whitespace-nowrap font-medium cursor-text text-gray-900 dark:text-gray-100";
+    "py-2 px-4 whitespace-nowrap font-medium cursor-text text-gray-900";
   tdName.textContent = item.name;
   tdName.contentEditable = true;
   tdName.addEventListener("input", (e) => {
@@ -202,7 +202,7 @@ export function createRow(item, section, callbacks = {}) {
 
   const tdValue = document.createElement("td");
   tdValue.className =
-    "py-2 px-4 text-right cursor-text tabular-nums text-gray-900 dark:text-gray-100";
+    "py-2 px-4 text-right cursor-text tabular-nums text-gray-900";
 
   if (section === "assets" || section === "debts") {
     tdValue.textContent = formatCurrency(item.value);
@@ -240,7 +240,7 @@ export function createRow(item, section, callbacks = {}) {
 
     const select = document.createElement("select");
     select.className =
-      "px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100";
+      "px-2 py-1 rounded border border-gray-200 bg-white text-sm text-gray-900";
 
     const options = [
       { value: "stops", label: "Stops after retirement" },
@@ -285,7 +285,7 @@ export function createRow(item, section, callbacks = {}) {
   if (section === "assets") {
     const tdROI = document.createElement("td");
     tdROI.className =
-      "py-2 px-4 text-right cursor-text tabular-nums text-gray-900 dark:text-gray-100";
+      "py-2 px-4 text-right cursor-text tabular-nums text-gray-900";
     tdROI.textContent = formatPercent(item.roi);
     tdROI.contentEditable = true;
     tdROI.addEventListener("blur", (e) => {
@@ -302,7 +302,7 @@ export function createRow(item, section, callbacks = {}) {
   if (section === "debts") {
     const tdAPR = document.createElement("td");
     tdAPR.className =
-      "py-2 px-4 text-right cursor-text tabular-nums text-gray-900 dark:text-gray-100";
+      "py-2 px-4 text-right cursor-text tabular-nums text-gray-900";
     tdAPR.textContent = formatPercent(item.apr);
     tdAPR.contentEditable = true;
     tdAPR.addEventListener("blur", (e) => {
@@ -320,7 +320,7 @@ export function createRow(item, section, callbacks = {}) {
   tdActions.className = "py-2 px-4 text-right";
   const deleteBtn = document.createElement("button");
   deleteBtn.className =
-    "text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 p-1 rounded-full hover:bg-red-100 dark:hover:bg-red-900/30 transition delete-btn";
+    "text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-50 transition delete-btn";
   deleteBtn.innerHTML = `
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 10-2 0v6a1 1 0 102 0V8z" clip-rule="evenodd" />

@@ -16,24 +16,103 @@ import { calculateProjectionOverTime } from "@/lib/core/simulation";
 Chart.register(annotationPlugin);
 
 let projectionChart = null;
+let activeTimeRangeMonths = 360;
+let lastBuiltAnnotations = {};
+let lastMilestoneItems = [];
+let lastTotalLabels = 0;
+
+const LABEL_ROW_HEIGHT = 28;
+const LABEL_HORIZONTAL_GAP = 8;
 
 export function destroyChart() {
   if (projectionChart) {
     projectionChart.destroy();
     projectionChart = null;
   }
+  lastBuiltAnnotations = {};
+  lastMilestoneItems = [];
+  lastTotalLabels = 0;
 }
 
-let currentLegendState = {
-  debtPayoff: false,
-  retirement: false,
-  netZero: false,
-  fi: false,
-  top50: false,
-  top10: false,
-  top1: false,
-  top01: false,
-};
+function areMilestonesVisible() {
+  const toggle = document.getElementById("show-milestones-toggle");
+  return toggle ? !!toggle.checked : true;
+}
+
+function measureLabelWidth(ctx, text) {
+  try {
+    const context2d = ctx && ctx.getContext ? ctx.getContext("2d") : null;
+    if (context2d) {
+      context2d.save();
+      context2d.font = "bold 11px sans-serif";
+      const width = context2d.measureText(String(text)).width;
+      context2d.restore();
+      return Math.ceil(width) + 12;
+    }
+  } catch (err) {}
+  return String(text).length * 7 + 12;
+}
+
+function assignStaggeredYAdjusts(items, annotations, totalLabels, canvasEl, chartArea, xScale) {
+  if (!items || items.length === 0) return false;
+
+  const hasValidArea = chartArea && chartArea.right > chartArea.left;
+  const leftEdge = hasValidArea ? chartArea.left : 60;
+  const rightEdge = hasValidArea
+    ? chartArea.right
+    : Math.max(360, (canvasEl?.clientWidth || 900) - 20);
+  const plotWidth = Math.max(100, rightEdge - leftEdge);
+
+  const sorted = [...items].sort((a, b) => a.labelIndex - b.labelIndex || a.order - b.order);
+  const rows = [];
+  let changed = false;
+
+  for (const item of sorted) {
+    const boxWidth = measureLabelWidth(canvasEl, item.content);
+    const halfWidth = boxWidth / 2;
+
+    let rawX;
+    if (xScale && typeof xScale.getPixelForValue === "function") {
+      rawX = xScale.getPixelForValue(item.labelIndex);
+    } else {
+      rawX =
+        totalLabels > 1
+          ? leftEdge + (item.labelIndex / (totalLabels - 1)) * plotWidth
+          : leftEdge + plotWidth / 2;
+    }
+
+    const minCenter = leftEdge + halfWidth + 4;
+    const maxCenter = rightEdge - halfWidth - 4;
+    const centerX =
+      minCenter <= maxCenter
+        ? Math.max(minCenter, Math.min(maxCenter, rawX))
+        : (leftEdge + rightEdge) / 2;
+
+    const x1 = centerX - halfWidth;
+    const x2 = centerX + halfWidth;
+
+    let chosenRow = 0;
+    while (chosenRow < rows.length) {
+      const overlaps = rows[chosenRow].some(
+        ([a, b]) => !(x2 + LABEL_HORIZONTAL_GAP < a || x1 - LABEL_HORIZONTAL_GAP > b)
+      );
+      if (!overlaps) break;
+      chosenRow++;
+    }
+
+    if (!rows[chosenRow]) rows[chosenRow] = [];
+    rows[chosenRow].push([x1, x2]);
+
+    const nextYAdjust = -(chosenRow * LABEL_ROW_HEIGHT);
+    const ann = annotations[item.key];
+    if (ann && ann.label && ann.label.yAdjust !== nextYAdjust) {
+      ann.label.yAdjust = nextYAdjust;
+      changed = true;
+    }
+  }
+
+  return changed;
+}
 
 function adjustPointVisibility(chart) {
   try {
@@ -125,62 +204,33 @@ function adjustPointVisibility(chart) {
   }
 }
 
-export function updateChartLegend(
-  debtPayoffAnnotations,
-  retirementAnnotation,
-  netZeroAnnotation,
-  financialIndependenceAnnotation,
-  wealthMilestoneAnnotations
-) {
-  const milestoneLabels = wealthMilestoneAnnotations.map((m) => m.label);
+export function applyMilestonesVisibility() {
+  if (!projectionChart) return;
 
-  currentLegendState = {
-    debtPayoff: debtPayoffAnnotations && debtPayoffAnnotations.length > 0,
-    retirement: !!retirementAnnotation,
-    netZero: !!netZeroAnnotation,
-    fi: !!financialIndependenceAnnotation,
-    top50: milestoneLabels.includes("📊 Top 50%"),
-    top10: milestoneLabels.includes("💎 Top 10%"),
-    top1: milestoneLabels.includes("👑 Top 1%"),
-    top01: milestoneLabels.includes("🏆 Top 0.1%"),
-  };
+  const visible = areMilestonesVisible();
+  if (visible && lastMilestoneItems.length > 0) {
+    assignStaggeredYAdjusts(
+      lastMilestoneItems,
+      lastBuiltAnnotations,
+      lastTotalLabels,
+      projectionChart.canvas,
+      projectionChart.chartArea,
+      projectionChart.scales?.x
+    );
+  }
 
-  applyLegendVisibility();
-}
-
-export function applyLegendVisibility() {
-  const showAllToggle = document.getElementById("legend-show-all");
-  const showAll = showAllToggle ? showAllToggle.checked : false;
-
-  const setLegendVisibility = (id, activeOnGraph) => {
-    const el = document.getElementById(id);
-    if (el) {
-      const visible = showAll || activeOnGraph;
-      el.classList.toggle("hidden", !visible);
-      el.classList.toggle("flex", visible);
-      if (showAll && !activeOnGraph) {
-        el.classList.add("opacity-40");
-      } else {
-        el.classList.remove("opacity-40");
-      }
-    }
-  };
-
-  setLegendVisibility("legend-debt-payoff", currentLegendState.debtPayoff);
-  setLegendVisibility("legend-retirement", currentLegendState.retirement);
-  setLegendVisibility("legend-net-zero", currentLegendState.netZero);
-  setLegendVisibility("legend-fi", currentLegendState.fi);
-  setLegendVisibility("legend-top50", currentLegendState.top50);
-  setLegendVisibility("legend-top10", currentLegendState.top10);
-  setLegendVisibility("legend-top1", currentLegendState.top1);
-  setLegendVisibility("legend-top01", currentLegendState.top01);
+  projectionChart.options.plugins.annotation.annotations = visible
+    ? lastBuiltAnnotations
+    : {};
+  projectionChart.update();
 }
 
 export function updateChart(currentData, currentTimeRangeMonths) {
+  activeTimeRangeMonths = currentTimeRangeMonths;
+
   const {
     labels,
     netWorthData,
-    assetsOnlyData,
     debtPayoffAnnotations,
     retirementAnnotation,
     netZeroAnnotation,
@@ -189,49 +239,29 @@ export function updateChart(currentData, currentTimeRangeMonths) {
   } = calculateProjectionOverTime(currentData, currentTimeRangeMonths);
 
   const ctx = document.getElementById("projectionChart");
-
   if (!ctx) return;
 
-  if (
-    !labels ||
-    labels.length === 0 ||
-    !netWorthData ||
-    netWorthData.length === 0
-  ) {
+  if (!labels || labels.length === 0 || !netWorthData || netWorthData.length === 0) {
     return;
   }
 
-  const isDark = document.documentElement.classList.contains("dark");
-
-  const labelPositions = [];
-  const PROXIMITY_THRESHOLD = 3;
-  const LABEL_HEIGHT = 24;
-
-  const getYAdjust = (labelIndex) => {
-    let maxOffset = -1;
-    for (const pos of labelPositions) {
-      if (Math.abs(pos.index - labelIndex) <= PROXIMITY_THRESHOLD) {
-        maxOffset = Math.max(maxOffset, pos.yOffset);
-      }
-    }
-    const newOffset = maxOffset + 1;
-    labelPositions.push({ index: labelIndex, yOffset: newOffset });
-    return -(newOffset * LABEL_HEIGHT);
-  };
-
   const isSmallScreen = window.innerWidth <= 480;
-
   const annotations = {};
-  debtPayoffAnnotations.forEach((event, index) => {
-    const yAdjust = getYAdjust(event.labelIndex);
-    let content;
-    if (isSmallScreen) {
-      content = String(index + 1);
-    } else {
-      content = `${event.name} paid off`;
-    }
+  const milestoneItems = [];
+  let order = 0;
 
-    annotations[`debtPayoff${index}`] = {
+  debtPayoffAnnotations.forEach((event, index) => {
+    const content = isSmallScreen ? String(index + 1) : `${event.name} paid off`;
+    const key = `debtPayoff${index}`;
+
+    milestoneItems.push({
+      key,
+      labelIndex: event.labelIndex,
+      content,
+      order: order++,
+    });
+
+    annotations[key] = {
       type: "line",
       xMin: event.labelIndex,
       xMax: event.labelIndex,
@@ -240,10 +270,10 @@ export function updateChart(currentData, currentTimeRangeMonths) {
       borderDash: [5, 5],
       label: {
         display: true,
-        content: content,
+        content,
         position: "start",
-        yAdjust: yAdjust,
-        backgroundColor: "rgba(239, 68, 68, 0.8)",
+        yAdjust: 0,
+        backgroundColor: "rgba(239, 68, 68, 0.85)",
         color: "#fff",
         font: {
           size: 11,
@@ -256,12 +286,19 @@ export function updateChart(currentData, currentTimeRangeMonths) {
   });
 
   if (retirementAnnotation) {
-    const yAdjust = getYAdjust(retirementAnnotation.labelIndex);
     const retirementLabel = isSmallScreen
       ? pickEmoji("🏖️ Retirement", "🏖️")
       : "🏖️ Retirement";
+    const key = "retirement";
 
-    annotations["retirement"] = {
+    milestoneItems.push({
+      key,
+      labelIndex: retirementAnnotation.labelIndex,
+      content: retirementLabel,
+      order: order++,
+    });
+
+    annotations[key] = {
       type: "line",
       xMin: retirementAnnotation.labelIndex,
       xMax: retirementAnnotation.labelIndex,
@@ -272,8 +309,8 @@ export function updateChart(currentData, currentTimeRangeMonths) {
         display: true,
         content: retirementLabel,
         position: "start",
-        yAdjust: yAdjust,
-        backgroundColor: "rgba(168, 85, 247, 0.8)",
+        yAdjust: 0,
+        backgroundColor: "rgba(168, 85, 247, 0.85)",
         color: "#fff",
         font: {
           size: 11,
@@ -286,12 +323,19 @@ export function updateChart(currentData, currentTimeRangeMonths) {
   }
 
   if (netZeroAnnotation) {
-    const yAdjust = getYAdjust(netZeroAnnotation.labelIndex);
     const netZeroLabel = isSmallScreen
       ? pickEmoji("🎯 Net Zero", "🎯")
       : "🎯 Net Zero";
+    const key = "netZero";
 
-    annotations["netZero"] = {
+    milestoneItems.push({
+      key,
+      labelIndex: netZeroAnnotation.labelIndex,
+      content: netZeroLabel,
+      order: order++,
+    });
+
+    annotations[key] = {
       type: "line",
       xMin: netZeroAnnotation.labelIndex,
       xMax: netZeroAnnotation.labelIndex,
@@ -302,7 +346,7 @@ export function updateChart(currentData, currentTimeRangeMonths) {
         display: true,
         content: netZeroLabel,
         position: "start",
-        yAdjust: yAdjust,
+        yAdjust: 0,
         backgroundColor: "rgba(34, 197, 94, 0.9)",
         color: "#fff",
         font: {
@@ -316,12 +360,19 @@ export function updateChart(currentData, currentTimeRangeMonths) {
   }
 
   if (financialIndependenceAnnotation) {
-    const yAdjust = getYAdjust(financialIndependenceAnnotation.labelIndex);
     const fiLabel = isSmallScreen
       ? pickEmoji("🌟 FI Achieved", "🌟")
       : "🌟 FI Achieved";
+    const key = "financialIndependence";
 
-    annotations["financialIndependence"] = {
+    milestoneItems.push({
+      key,
+      labelIndex: financialIndependenceAnnotation.labelIndex,
+      content: fiLabel,
+      order: order++,
+    });
+
+    annotations[key] = {
       type: "line",
       xMin: financialIndependenceAnnotation.labelIndex,
       xMax: financialIndependenceAnnotation.labelIndex,
@@ -332,8 +383,8 @@ export function updateChart(currentData, currentTimeRangeMonths) {
         display: true,
         content: fiLabel,
         position: "start",
-        yAdjust: yAdjust,
-        backgroundColor: "rgba(251, 191, 36, 0.9)",
+        yAdjust: 0,
+        backgroundColor: "rgba(251, 191, 36, 0.95)",
         color: "#000",
         font: {
           size: 11,
@@ -346,11 +397,19 @@ export function updateChart(currentData, currentTimeRangeMonths) {
   }
 
   wealthMilestoneAnnotations.forEach((milestone, index) => {
-    const yAdjust = getYAdjust(milestone.labelIndex);
     const milestoneLabel = isSmallScreen
       ? pickEmoji(milestone.label, "💰")
       : milestone.label;
-    annotations[`wealthMilestone${index}`] = {
+    const key = `wealthMilestone${index}`;
+
+    milestoneItems.push({
+      key,
+      labelIndex: milestone.labelIndex,
+      content: milestoneLabel,
+      order: order++,
+    });
+
+    annotations[key] = {
       type: "line",
       xMin: milestone.labelIndex,
       xMax: milestone.labelIndex,
@@ -361,7 +420,7 @@ export function updateChart(currentData, currentTimeRangeMonths) {
         display: true,
         content: milestoneLabel,
         position: "start",
-        yAdjust: yAdjust,
+        yAdjust: 0,
         backgroundColor: milestone.color,
         color: "#fff",
         font: {
@@ -374,27 +433,57 @@ export function updateChart(currentData, currentTimeRangeMonths) {
     };
   });
 
-  if (projectionChart) {
-    // Check if the chart's canvas is still connected to the DOM
-    if (!projectionChart.canvas.isConnected) {
-      projectionChart.destroy();
-      projectionChart = null;
-    }
+  lastBuiltAnnotations = annotations;
+  lastMilestoneItems = milestoneItems;
+  lastTotalLabels = labels.length;
+
+  assignStaggeredYAdjusts(
+    milestoneItems,
+    annotations,
+    labels.length,
+    ctx,
+    projectionChart?.chartArea,
+    null
+  );
+
+  const visible = areMilestonesVisible();
+  const activeAnnotations = visible ? annotations : {};
+
+  if (projectionChart && !projectionChart.canvas.isConnected) {
+    projectionChart.destroy();
+    projectionChart = null;
   }
 
   if (projectionChart) {
     projectionChart.data.labels = labels;
     projectionChart.data.datasets[0].data = netWorthData;
-    projectionChart.data.datasets[0].pointBackgroundColor = function (ctx) {
-      const y = ctx.parsed && ctx.parsed.y;
+    projectionChart.data.datasets[0].pointBackgroundColor = function (pointCtx) {
+      const y = pointCtx.parsed && pointCtx.parsed.y;
       return typeof y === "number" && y < 0
         ? "rgb(239, 68, 68)"
         : "rgb(34, 197, 94)";
     };
     projectionChart.data.datasets[0].pointBorderColor =
       projectionChart.data.datasets[0].pointBackgroundColor;
-    projectionChart.options.plugins.annotation.annotations = annotations;
+    projectionChart.options.scales.x.ticks.maxRotation = 0;
+    projectionChart.options.scales.x.ticks.minRotation = 0;
+    projectionChart.options.plugins.annotation.annotations = activeAnnotations;
     projectionChart.update();
+
+    if (
+      visible &&
+      assignStaggeredYAdjusts(
+        lastMilestoneItems,
+        lastBuiltAnnotations,
+        lastTotalLabels,
+        projectionChart.canvas,
+        projectionChart.chartArea,
+        projectionChart.scales?.x
+      )
+    ) {
+      projectionChart.update("none");
+    }
+
     adjustPointVisibility(projectionChart);
   } else {
     projectionChart = new Chart(ctx, {
@@ -407,14 +496,14 @@ export function updateChart(currentData, currentTimeRangeMonths) {
             data: netWorthData,
             borderColor: "rgb(34, 197, 94)",
             backgroundColor: "rgba(34, 197, 94, 0.1)",
-            pointBackgroundColor: function (ctx) {
-              const y = ctx.parsed && ctx.parsed.y;
+            pointBackgroundColor: function (pointCtx) {
+              const y = pointCtx.parsed && pointCtx.parsed.y;
               return typeof y === "number" && y < 0
                 ? "rgb(239, 68, 68)"
                 : "rgb(34, 197, 94)";
             },
-            pointBorderColor: function (ctx) {
-              const y = ctx.parsed && ctx.parsed.y;
+            pointBorderColor: function (pointCtx) {
+              const y = pointCtx.parsed && pointCtx.parsed.y;
               return typeof y === "number" && y < 0
                 ? "rgb(239, 68, 68)"
                 : "rgb(34, 197, 94)";
@@ -424,12 +513,12 @@ export function updateChart(currentData, currentTimeRangeMonths) {
             tension: 0.1,
             fill: true,
             segment: {
-              backgroundColor: (ctx) =>
-                ctx.p0.parsed.y < 0 && ctx.p1.parsed.y < 0
+              backgroundColor: (segCtx) =>
+                segCtx.p0.parsed.y < 0 && segCtx.p1.parsed.y < 0
                   ? "rgba(239, 68, 68, 0.1)"
                   : undefined,
-              borderColor: (ctx) =>
-                ctx.p0.parsed.y < 0 && ctx.p1.parsed.y < 0
+              borderColor: (segCtx) =>
+                segCtx.p0.parsed.y < 0 && segCtx.p1.parsed.y < 0
                   ? "rgb(239, 68, 68)"
                   : undefined,
             },
@@ -439,9 +528,25 @@ export function updateChart(currentData, currentTimeRangeMonths) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        onResize: (chart) => {
+          if (
+            areMilestonesVisible() &&
+            lastMilestoneItems.length > 0 &&
+            assignStaggeredYAdjusts(
+              lastMilestoneItems,
+              lastBuiltAnnotations,
+              lastTotalLabels,
+              chart.canvas,
+              chart.chartArea,
+              chart.scales?.x
+            )
+          ) {
+            chart.update("none");
+          }
+        },
         plugins: {
           annotation: {
-            annotations: annotations,
+            annotations: activeAnnotations,
           },
           legend: {
             display: false,
@@ -467,22 +572,47 @@ export function updateChart(currentData, currentTimeRangeMonths) {
               callback: function (value) {
                 return formatCurrencyShort(value);
               },
-              color: isDark ? "#d1d5db" : "#6b7280",
+              color: "#6b7280",
             },
             grid: {
-              color: isDark
-                ? "rgba(255, 255, 255, 0.15)"
-                : "rgba(0, 0, 0, 0.05)",
+              color: "rgba(0, 0, 0, 0.05)",
             },
           },
           x: {
             grid: {
               display: false,
             },
+            afterBuildTicks: function (axis) {
+              const months = activeTimeRangeMonths;
+              let step = 1;
+              if (months > 120) step = 6;
+              else if (months > 60) step = 3;
+              else if (months > 24) step = 2;
+
+              if (months > 60) {
+                axis.ticks = axis.ticks.filter(
+                  (tick) => (tick.value * step) % 12 === 0
+                );
+              } else if (months > 12) {
+                axis.ticks = axis.ticks.filter(
+                  (tick) => (tick.value * step) % 6 === 0
+                );
+              }
+            },
             ticks: {
-              maxRotation: currentTimeRangeMonths <= 12 ? 45 : 90,
-              minRotation: currentTimeRangeMonths <= 12 ? 0 : 45,
-              color: isDark ? "#d1d5db" : "#6b7280",
+              autoSkip: true,
+              autoSkipPadding: 16,
+              maxRotation: 0,
+              minRotation: 0,
+              color: "#6b7280",
+              callback: function (value) {
+                const label = this.getLabelForValue(value);
+                if (activeTimeRangeMonths >= 240 && typeof label === "string") {
+                  const yearMatch = label.match(/\d{4}$/);
+                  if (yearMatch) return yearMatch[0];
+                }
+                return label;
+              },
             },
           },
         },
@@ -493,33 +623,23 @@ export function updateChart(currentData, currentTimeRangeMonths) {
         },
       },
     });
+
+    if (
+      visible &&
+      assignStaggeredYAdjusts(
+        lastMilestoneItems,
+        lastBuiltAnnotations,
+        lastTotalLabels,
+        projectionChart.canvas,
+        projectionChart.chartArea,
+        projectionChart.scales?.x
+      )
+    ) {
+      projectionChart.update("none");
+    }
+
     adjustPointVisibility(projectionChart);
   }
-
-  updateChartLegend(
-    debtPayoffAnnotations,
-    retirementAnnotation,
-    netZeroAnnotation,
-    financialIndependenceAnnotation,
-    wealthMilestoneAnnotations
-  );
-}
-
-export function updateChartTheme() {
-  if (!projectionChart) return;
-
-  const isDark = document.documentElement.classList.contains("dark");
-
-  projectionChart.options.scales.y.grid.color = isDark
-    ? "rgba(255, 255, 255, 0.15)"
-    : "rgba(0, 0, 0, 0.05)";
-  projectionChart.options.scales.y.ticks.color = isDark ? "#d1d5db" : "#6b7280";
-  projectionChart.options.scales.x.ticks.color = isDark ? "#d1d5db" : "#6b7280";
-  projectionChart.options.plugins.legend.labels = {
-    color: isDark ? "#f3f4f6" : "#374151",
-  };
-
-  projectionChart.update();
 }
 
 export function getProjectionChart() {

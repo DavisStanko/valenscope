@@ -49,7 +49,7 @@ export function updateUIForAuthState(user) {
     if (syncStatus) {
       syncStatus.textContent = "✓ Synced to cloud";
       syncStatus.classList.remove("text-gray-500");
-      syncStatus.classList.add("text-green-600", "dark:text-green-400");
+      syncStatus.classList.add("text-green-600");
     }
   } else {
     if (userInfo) userInfo.classList.add("hidden");
@@ -57,7 +57,7 @@ export function updateUIForAuthState(user) {
     if (syncStatus) {
       syncStatus.textContent =
         "Data saved locally. Sign in to sync across devices.";
-      syncStatus.classList.remove("text-green-600", "dark:text-green-400");
+      syncStatus.classList.remove("text-green-600");
       syncStatus.classList.add("text-gray-500");
     }
   }
